@@ -13,10 +13,14 @@ class SessionClockTest {
         assertTrue(started.isFinished(181_000))
     }
 
-    @Test fun `progress grows evenly and never exceeds one`() {
-        assertEquals(0f, started.progress(1_000), 0f)
-        assertEquals(0.5f, started.progress(91_000), 0.0001f)
-        assertEquals(1f, started.progress(999_000), 0f)
+    @Test fun `counts down from three minutes to zero`() {
+        fun shown(now: Long) = minutesAndSeconds(started.secondsLeft(now))
+        assertEquals("3:00", shown(1_000))
+        assertEquals("2:59", shown(2_000))
+        assertEquals("0:09", shown(172_000))
+        assertEquals("0:01", shown(180_999))
+        assertEquals("0:00", shown(181_000))
+        assertEquals("0:00", shown(999_000))
     }
 
     @Test fun `time spent paused does not count`() {

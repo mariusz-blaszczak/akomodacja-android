@@ -12,7 +12,8 @@ data class SessionClock(
     fun elapsed(now: Long): Long =
         (elapsedBefore + (runningSince?.let { now - it } ?: 0)).coerceIn(0, SESSION_MILLIS)
 
-    fun progress(now: Long): Float = elapsed(now).toFloat() / SESSION_MILLIS
+    /** Whole seconds left, rounded up, so the countdown starts at 180 and reaches 0 only at the end. */
+    fun secondsLeft(now: Long): Int = ((SESSION_MILLIS - elapsed(now) + 999) / 1000).toInt()
 
     fun isFinished(now: Long): Boolean = elapsed(now) == SESSION_MILLIS
 
@@ -20,3 +21,5 @@ data class SessionClock(
 
     fun resume(now: Long) = if (isRunning) this else copy(runningSince = now)
 }
+
+fun minutesAndSeconds(seconds: Int): String = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
