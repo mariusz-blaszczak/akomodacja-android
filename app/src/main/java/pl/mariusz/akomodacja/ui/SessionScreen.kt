@@ -7,7 +7,6 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,14 +17,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -55,33 +54,58 @@ private val ClockSaver = Saver<SessionClock, LongArray>(
 )
 
 @Composable
-fun SessionScreen(text: String, font: PassageFont, size: FontSize, onFinished: () -> Unit) =
-    TimedSession(ACCOMMODATION_MILLIS, onFinished) {
+fun SessionScreen(text: String, font: PassageFont, size: FontSize, onFinished: () -> Unit) {
+    val timer = rememberSessionTimer(ACCOMMODATION_MILLIS, resumeOnReturn = false, onFinished)
+    Column(Modifier.fillMaxSize().padding(24.dp)) {
         Spacer(Modifier.fillMaxHeight(0.25f))
         PassageText(text, font, size, Modifier.fillMaxWidth())
         Spacer(Modifier.weight(1f))
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(minutesAndSeconds(timer.secondsLeft), color = Quiet, fontSize = 16.sp)
+            TextButton(timer::toggle) {
+                Text(if (timer.isRunning) "Pauza" else "Wznów", color = Quiet, fontSize = 16.sp)
+            }
+        }
     }
+}
+
+/** The running session's clock, as a screen shows and controls it. */
+class SessionTimer(private val clock: MutableState<SessionClock>, private val left: IntState) {
+    val secondsLeft: Int get() = left.intValue
+    val isRunning: Boolean get() = clock.value.isRunning
+    fun toggle() {
+        val current = clock.value
+        clock.value = if (current.isRunning) current.pause(now()) else current.resume(now())
+    }
+}
 
 /**
- * Full screen, kept awake while running, with the time left in the lower left corner and a pause
- * button in the lower right. [content] fills the space above them.
+ * Starts a session of [durationMillis]: full screen, kept awake while running, paused while the app
+ * is away. With [resumeOnReturn], it carries on by itself when the user comes back, for screens with
+ * no resume button.
  */
 @Composable
-fun TimedSession(durationMillis: Long, onFinished: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    var clock by rememberSaveable(stateSaver = ClockSaver) { mutableStateOf(SessionClock(durationMillis).resume(now())) }
-    var secondsLeft by remember { mutableIntStateOf(clock.secondsLeft(now())) }
+fun rememberSessionTimer(durationMillis: Long, resumeOnReturn: Boolean, onFinished: () -> Unit): SessionTimer {
+    val clock = rememberSaveable(stateSaver = ClockSaver) { mutableStateOf(SessionClock(durationMillis).resume(now())) }
+    val left = remember { mutableIntStateOf(clock.value.secondsLeft(now())) }
     val view = LocalView.current
 
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { clock = clock.pause(now()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { clock.value = clock.value.pause(now()) }
+    if (resumeOnReturn) LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { clock.value = clock.value.resume(now()) }
     FullScreen()
-    DisposableEffect(view, clock.isRunning) {
-        view.keepScreenOn = clock.isRunning
+    val running = clock.value
+    DisposableEffect(view, running.isRunning) {
+        view.keepScreenOn = running.isRunning
         onDispose { view.keepScreenOn = false }
     }
-    LaunchedEffect(clock) {
-        while (clock.isRunning) {
-            secondsLeft = clock.secondsLeft(now())
-            if (clock.isFinished(now())) {
+    LaunchedEffect(running) {
+        while (running.isRunning) {
+            left.intValue = running.secondsLeft(now())
+            if (running.isFinished(now())) {
                 vibrate(view.context)
                 onFinished()
                 break
@@ -89,20 +113,7 @@ fun TimedSession(durationMillis: Long, onFinished: () -> Unit, content: @Composa
             delay(100)
         }
     }
-
-    Column(Modifier.fillMaxSize().padding(24.dp)) {
-        content()
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(minutesAndSeconds(secondsLeft), color = Quiet, fontSize = 16.sp)
-            TextButton({ clock = if (clock.isRunning) clock.pause(now()) else clock.resume(now()) }) {
-                Text(if (clock.isRunning) "Pauza" else "Wznów", color = Quiet, fontSize = 16.sp)
-            }
-        }
-    }
+    return remember(clock, left) { SessionTimer(clock, left) }
 }
 
 @Composable

@@ -5,8 +5,10 @@ import android.content.pm.ActivityInfo
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -24,28 +26,40 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import pl.mariusz.akomodacja.core.DIVERGENCE_MILLIS
+import pl.mariusz.akomodacja.core.minutesAndSeconds
 
 private const val MIN_ZOOM = 0.1f
 private const val MAX_ZOOM = 5f
 
+/** Barely there, so the time does not draw the eye away from the target pair. */
+private val Faint = Color(0xFFBDBDBD)
+
 /**
- * A divergence session: the target pair in landscape. Pinching scales the pair, so the targets grow
- * and their centres move apart, the way pinch-zoom does in a browser.
+ * A divergence session: the target pair in the middle of the screen, in landscape, and the time left
+ * small in the lower left corner. Pinching scales the pair, so the targets grow and their centres move
+ * apart, the way pinch-zoom does in a browser. There is no pause button: leaving the app pauses the
+ * session, and coming back carries on.
  */
 @Composable
 fun DivergenceScreen(onFinished: () -> Unit) {
     Landscape()
+    val timer = rememberSessionTimer(DIVERGENCE_MILLIS, resumeOnReturn = true, onFinished)
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
-    TimedSession(DIVERGENCE_MILLIS, onFinished) {
-        Box(
-            Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) {
-                detectTransformGestures { _, _, change, _ -> zoom = (zoom * change).coerceIn(MIN_ZOOM, MAX_ZOOM) }
-            },
-            contentAlignment = Alignment.Center,
-        ) {
-            TargetPair(Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom })
-        }
+    Box(
+        Modifier.fillMaxSize().pointerInput(Unit) {
+            detectTransformGestures { _, _, change, _ -> zoom = (zoom * change).coerceIn(MIN_ZOOM, MAX_ZOOM) }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        TargetPair(Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom })
+        Text(
+            minutesAndSeconds(timer.secondsLeft),
+            Modifier.align(Alignment.BottomStart).padding(12.dp),
+            color = Faint,
+            fontSize = 11.sp,
+        )
     }
 }
 
