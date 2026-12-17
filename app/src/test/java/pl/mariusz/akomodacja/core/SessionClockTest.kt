@@ -33,6 +33,14 @@ class SessionClockTest {
         assertTrue(resumed.isFinished(620_000))
     }
 
+    @Test fun `a divergence session lasts five minutes`() {
+        val divergence = SessionClock(DIVERGENCE_MILLIS).resume(1_000)
+        assertEquals("5:00", minutesAndSeconds(divergence.secondsLeft(1_000)))
+        assertFalse(divergence.isFinished(300_999))
+        assertTrue(divergence.isFinished(301_000))
+        assertEquals(DIVERGENCE_MILLIS, divergence.pause(61_000).durationMillis)
+    }
+
     @Test fun `repeated pause or resume changes nothing`() {
         assertEquals(started, started.resume(50_000))
         val paused = started.pause(61_000)

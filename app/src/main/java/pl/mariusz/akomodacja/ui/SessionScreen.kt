@@ -7,6 +7,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -37,6 +38,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.delay
+import pl.mariusz.akomodacja.core.ACCOMMODATION_MILLIS
 import pl.mariusz.akomodacja.core.FontSize
 import pl.mariusz.akomodacja.core.SessionClock
 import pl.mariusz.akomodacja.core.minutesAndSeconds
@@ -47,11 +49,26 @@ private val Quiet = Color(0xFF757575)
 private fun now() = SystemClock.elapsedRealtime()
 
 /** A restored session is always paused: the app was away, so the user was not exercising. */
-private val ClockSaver = Saver<SessionClock, Long>(save = { it.elapsed(now()) }, restore = { SessionClock(it) })
+private val ClockSaver = Saver<SessionClock, LongArray>(
+    save = { longArrayOf(it.durationMillis, it.elapsed(now())) },
+    restore = { SessionClock(it[0], it[1]) },
+)
 
 @Composable
-fun SessionScreen(text: String, font: PassageFont, size: FontSize, onFinished: () -> Unit) {
-    var clock by rememberSaveable(stateSaver = ClockSaver) { mutableStateOf(SessionClock().resume(now())) }
+fun SessionScreen(text: String, font: PassageFont, size: FontSize, onFinished: () -> Unit) =
+    TimedSession(ACCOMMODATION_MILLIS, onFinished) {
+        Spacer(Modifier.fillMaxHeight(0.25f))
+        PassageText(text, font, size, Modifier.fillMaxWidth())
+        Spacer(Modifier.weight(1f))
+    }
+
+/**
+ * Full screen, kept awake while running, with the time left in the lower left corner and a pause
+ * button in the lower right. [content] fills the space above them.
+ */
+@Composable
+fun TimedSession(durationMillis: Long, onFinished: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    var clock by rememberSaveable(stateSaver = ClockSaver) { mutableStateOf(SessionClock(durationMillis).resume(now())) }
     var secondsLeft by remember { mutableIntStateOf(clock.secondsLeft(now())) }
     val view = LocalView.current
 
@@ -74,9 +91,7 @@ fun SessionScreen(text: String, font: PassageFont, size: FontSize, onFinished: (
     }
 
     Column(Modifier.fillMaxSize().padding(24.dp)) {
-        Spacer(Modifier.fillMaxHeight(0.25f))
-        PassageText(text, font, size, Modifier.fillMaxWidth())
-        Spacer(Modifier.weight(1f))
+        content()
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

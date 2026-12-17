@@ -1,8 +1,9 @@
 # Akomodacja
 
-A personal Android 10+ app for near-far eye accommodation exercises. Press Start, and a short psalm
-passage in small print fills the screen for 3 minutes while you alternate your gaze between it and
-a printed chart further away. The interface is in Polish. The app has no internet access.
+A personal Android 10+ app for near-far eye accommodation exercises and divergence exercises.
+Press "Ćwicz akomodację", and a short psalm passage in small print fills the screen for 3 minutes
+while you alternate your gaze between it and a printed chart further away. Press "Ćwicz dywergencję",
+and the phone turns to landscape and shows two ring targets for 5 minutes; pinch to scale them. The interface is in Polish. The app has no internet access.
 
 ## Install
 

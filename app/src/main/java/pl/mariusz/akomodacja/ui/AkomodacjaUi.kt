@@ -23,23 +23,31 @@ import androidx.compose.ui.unit.sp
 import pl.mariusz.akomodacja.Prefs
 import pl.mariusz.akomodacja.core.Passages
 
-private enum class Screen { Home, Session, Done, Settings }
+private enum class Screen { Home, Session, Divergence, Done, Settings }
 
 @Composable
 fun AkomodacjaUi(prefs: Prefs) = AkomodacjaTheme {
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     var passage by rememberSaveable { mutableIntStateOf(0) }
+    /** The exercise that "Jeszcze raz" starts again. */
+    var last by rememberSaveable { mutableStateOf(Screen.Session) }
     val goHome = { screen = Screen.Home }
     val startSession = {
         passage = prefs.takePassage()
         screen = Screen.Session
+        last = Screen.Session
+    }
+    val startDivergence = {
+        screen = Screen.Divergence
+        last = Screen.Divergence
     }
 
     BackHandler(enabled = screen != Screen.Home, onBack = goHome)
     Box(Modifier.fillMaxSize().background(Color.White)) {
         when (screen) {
             Screen.Home -> Centered {
-                BigButton("Start", onClick = startSession)
+                BigButton("Ćwicz akomodację", onClick = startSession)
+                BigButton("Ćwicz dywergencję", onClick = startDivergence)
                 SmallButton("Ustawienia") { screen = Screen.Settings }
             }
             Screen.Session -> SessionScreen(
@@ -48,9 +56,10 @@ fun AkomodacjaUi(prefs: Prefs) = AkomodacjaTheme {
                 size = prefs.fontSize,
                 onFinished = { screen = Screen.Done },
             )
+            Screen.Divergence -> DivergenceScreen(onFinished = { screen = Screen.Done })
             Screen.Done -> Centered {
                 Text("Gotowe", fontSize = 32.sp)
-                BigButton("Jeszcze raz", onClick = startSession)
+                BigButton("Jeszcze raz", onClick = if (last == Screen.Divergence) startDivergence else startSession)
                 SmallButton("Wróć", onClick = goHome)
             }
             Screen.Settings -> SettingsScreen(prefs, onBack = goHome)
