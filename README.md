@@ -13,7 +13,7 @@ To update, do the same: the new version installs over the old one and keeps your
 ## Release a new version
 
 Merge a pull request into `main`. GitHub Actions tests it, builds the signed APK and publishes it as
-`v0.1.<run number>`. Do not push tags. Changes to Markdown files and `docs/` alone are not released.
+`v0.2.<run number>`. Do not push tags. Changes to Markdown files and `docs/` alone are not released.
 
 First time only: in Settings → Secrets and variables → Actions add `KEYSTORE_BASE64`
 (`tools/setup-signing.sh key` copies the value) and `KEYSTORE_PASSWORD`
