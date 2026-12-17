@@ -1,0 +1,8 @@
+<resources>
+    <color name="white">#FFFFFF</color>
+    <style name="Theme.Akomodacja" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/white</item>
+        <!-- Keeps the system dark mode from inverting the black-on-white passage. -->
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

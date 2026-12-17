@@ -1,1 +1,30 @@
-# akomodacja-android
+# Akomodacja
+
+A personal Android 10+ app for near-far eye accommodation exercises. Press Start, and a short psalm
+passage in small print fills the screen for 3 minutes while you alternate your gaze between it and
+a printed chart further away. The interface is in Polish. The app has no internet access.
+
+## Install
+
+Download `akomodacja.apk` from [Releases](../../releases) and open it on the phone.
+To update, do the same: the new version installs over the old one and keeps your settings.
+
+## Release a new version
+
+1. First time only: in Settings → Secrets and variables → Actions add `KEYSTORE_BASE64`
+   (`tools/setup-signing.sh key` copies the value) and `KEYSTORE_PASSWORD`
+   (`tools/setup-signing.sh password`). Back up the key directory.
+2. `git tag v0.1.0 && git push origin v0.1.0`. GitHub Actions builds the APK and publishes it.
+
+## Code
+
+- `core/`: logic without Android (session clock, font size, passages), with unit tests.
+- `ui/`: Jetpack Compose screens.
+- `Prefs`: settings and the next passage to show.
+
+Terms are defined in [GLOSSARY.md](GLOSSARY.md).
+
+## Credits
+
+Passages come from the Biblia Gdańska (1881), which is in the public domain. Roboto, Noto Serif and
+Roboto Mono are under the SIL Open Font License; see `app/src/main/assets/licenses/`.
