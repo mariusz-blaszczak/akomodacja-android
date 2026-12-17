@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -73,6 +74,7 @@ fun SessionScreen(text: String, font: PassageFont, size: FontSize, onFinished: (
     }
 
     Column(Modifier.fillMaxSize().padding(24.dp)) {
+        Spacer(Modifier.fillMaxHeight(0.25f))
         PassageText(text, font, size, Modifier.fillMaxWidth())
         Spacer(Modifier.weight(1f))
         Row(
